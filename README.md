@@ -9,6 +9,11 @@
 
 By [Sam-Haendell Thosiac](https://sam-thosiac-portfolio.vercel.app/), Computer Engineering & Business Analytics, GWU.
 
+<p align="center">
+  <img src="images/lock-3d-exploded.png" alt="Exploded 3D view of the combination lock: enclosure base, PCB, lid and code cover" width="720">
+  <br><em>3D model of the lock: enclosure base, KiCad PCB, lid and code cover</em>
+</p>
+
 ---
 
 ## Why build it this way?
@@ -25,9 +30,42 @@ The lock is a **sequence detector**, a finite-state machine that moves forward o
      └──────── wrong digit ────┴───────────────────────────┴───────────────────────────┘
 ```
 
-- Each correct digit advances the state by one.
-- A wrong digit sends it back to the locked state.
+- Each correct key advances the state by one stage.
+- A wrong key resets the lock to the start.
 - Only the full sequence, in order, reaches **unlocked**.
+
+### Hardware
+
+| Part | Chip | Role |
+|---|---|---|
+| State register | 2× **74HC74** dual D flip-flop | Four stages (Q1–Q4) that hold how many correct keys have been entered |
+| Key matching | 1× **74HC08** quad AND | Lets each stage advance only when the expected key is pressed |
+| Input conditioning | 2× **74HC14** Schmitt-trigger inverter | Cleans up the key signals and feeds the wrong-key reset logic |
+| Inputs | 8-key pad (K0–K7), reset (RST), clock | The user enters the code on the keypad |
+| Output | Q4 → `unlock` | Goes high once all four correct keys have been entered |
+
+## Verification
+
+The Verilog testbench steps through the code one key per clock. Each correct key moves the state forward (Q1 → Q2 → Q3 → Q4), and `unlock` goes high on the fourth.
+
+<p align="center">
+  <img src="images/gtkwave-unlock-sequence.png" alt="GTKWave waveform showing q1 to q4 advancing and unlock going high" width="900">
+  <br><em>GTKWave: the key inputs <code>k[7:0]</code>, the stage outputs q1–q4, and the <code>unlock</code> pulse</em>
+</p>
+
+## Gate-level simulation
+
+Before laying out a board, I rebuilt the design in **Digital** using the real chip functions, starting with a simple prototype and growing it into the full 8-key lock.
+
+<p align="center">
+  <img src="images/digital-first-prototype.png" alt="First prototype in Digital: flip-flop chain with inputs A to D" width="640">
+  <br><em>First prototype: the four-stage flip-flop chain with simple A–D inputs</em>
+</p>
+
+<p align="center">
+  <img src="images/digital-full-circuit.png" alt="Full gate-level circuit in Digital with 7474, 7408 and 7414 chips and keys K0 to K7" width="900">
+  <br><em>Full design: two 7474s, a 7408 and two 7414s with the 8-key input and reset logic</em>
+</p>
 
 ## Design flow
 
@@ -36,7 +74,7 @@ The lock is a **sequence detector**, a finite-state machine that moves forward o
 | 1. Behavioral model | Verilog | The intended lock behavior is fully specified | ✅ Done |
 | 2. Verification | Icarus Verilog + GTKWave | Correct sequences unlock, wrong ones don't (checked in waveforms) | ✅ Done |
 | 3. Gate-level simulation | Digital | The design works when built from real logic-chip functions | ✅ Done |
-| 4. PCB layout | KiCad | The circuit can be built as a real board | 🔄 In progress |
+| 4. PCB layout & enclosure | KiCad + 3D model | The circuit fits on a real board inside a case with a keypad lid | 🔄 Finishing |
 | 5. Build & test | 74HC chips on the PCB | The physical lock works | ⏳ Next (buying the 74HC chips) |
 
 ## Files
@@ -45,7 +83,8 @@ The lock is a **sequence detector**, a finite-state machine that moves forward o
 |---|---|
 | `src/` | Verilog source for the lock |
 | `tb/` | Testbench |
-| `sim/` | GTKWave waveform screenshots and the Digital circuit file |
+| `images/` | 3D model, GTKWave waveform and Digital circuit screenshots |
+| `sim/` | Digital circuit file |
 | `pcb/` | KiCad schematic and board layout |
 
 *Files are being added from the working project.*
